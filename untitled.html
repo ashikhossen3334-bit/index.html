@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ফুল স্ক্রিন ভিডিও প্লেয়ার</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input[type="time"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="time"]:focus,
+        input[type="file"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-test {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .schedule-info {
+            background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            display: none;
+            border-left: 5px solid #00bcd4;
+        }
+
+        .schedule-info.active {
+            display: block;
+        }
+
+        .schedule-info p {
+            margin: 8px 0;
+            color: #006064;
+            font-size: 15px;
+        }
+
+        /* ফুল স্ক্রিন ভিডিও ওভারলে - বিজ্ঞাপনের মতো */
+        .fullscreen-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.98);
+            z-index: 999999;
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .fullscreen-overlay.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .ad-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
+            padding: 20px;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ad-label {
+            background: #ffd700;
+            color: #000;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .skip-countdown {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 11;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .close-btn:hover {
+            background: white;
+            transform: scale(1.1);
+        }
+
+        .close-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        video {
+            max-width: 95%;
+            max-height: 85%;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .video-info {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .video-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .video-timestamp {
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .status {
+            text-align: center;
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-weight: 600;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-10px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .status.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffc107;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 2px solid #17a2b8;
+        }
+
+        .feature-badge {
+            display: inline-block;
+            background: #4caf50;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-left: 10px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            video {
+                max-height: 70%;
+            }
+
+            .ad-header {
+                padding: 15px;
+            }
+
+            .close-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 20px;
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📺 ফুল স্ক্রিন ভিডিও প্লেয়ার</h1>
+        <p class="subtitle">শিডিউল করুন এবং পুরো স্ক্রিনে ভিডিও দেখুন</p>
+        
+        <div class="input-group">
+            <label for="videoFile">📹 ভিডিও সিলেক্ট করুন:</label>
+            <input type="file" id="videoFile" accept="video/*">
+        </div>
+
+        <div class="input-group">
+            <label for="scheduleTime">🕐 সময় সেট করুন:</label>
+            <input type="time" id="scheduleTime">
+        </div>
+
+        <button class="btn" onclick="scheduleVideo()">
+            ✅ সিডিউল সেট করুন
+        </button>
+        
+        <button class="btn btn-test" onclick="testVideo()" id="testBtn" style="display:none;">
+            ▶️ টেস্ট করুন (এখনই দেখুন)
+        </button>
+        
+        <button class="btn btn-danger" onclick="cancelSchedule()" style="display:none;" id="cancelBtn">
+            ❌ সিডিউল বাতিল করুন
+        </button>
+
+        <div id="status"></div>
+
+        <div class="schedule-info" id="scheduleInfo">
+            <p><strong>✅ সিডিউল সেট করা হয়েছে!</strong></p>
+            <p id="videoName"></p>
+            <p id="scheduledTime"></p>
+            <p id="timeRemaining"></p>
+        </div>
+    </div>
+
+    <!-- ফুল স্ক্রিন ভিডিও ওভারলে -->
+    <div class="fullscreen-overlay" id="fullscreenOverlay">
+        <div class="ad-header">
+            <div class="ad-label">📺 শিডিউল ভিডিও</div>
+            <div class="skip-countdown" id="skipCountdown">5 সেকেন্ড পর বন্ধ করতে পারবেন</div>
+        </div>
+        
+        <button class="close-btn disabled" id="closeBtn" onclick="closeVideo()">✕</button>
+        
+        <div class="video-wrapper">
+            <video id="mainPlayer" controls autoplay></video>
+            
+            <div class="video-info">
+                <div class="video-title" id="videoTitle">ভিডিও চলছে...</div>
+                <div class="video-timestamp" id="videoTimestamp"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedVideo = null;
+        let scheduleTimeout = null;
+        let updateInterval = null;
+        let scheduledDateTime = null;
+        let currentVideoURL = null;
+        let skipTimer = null;
+        let skipSeconds = 5;
+
+        document.getElementById('videoFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                selectedVideo = file;
+                document.getElementById('testBtn').style.display = 'block';
+                showStatus('✅ ভিডিও সিলেক্ট করা হয়েছে: ' + file.name, 'success');
+            }
+        });
+
+        function scheduleVideo() {
+            if (!selectedVideo) {
+                showStatus('⚠️ প্রথমে একটি ভিডিও সিলেক্ট করুন!', 'warning');
+                return;
+            }
+
+            const timeInput = document.getElementById('scheduleTime').value;
+            if (!timeInput) {
+                showStatus('⚠️ সময় সেট করুন!', 'warning');
+                return;
+            }
+
+            const now = new Date();
+            const [hours, minutes] = timeInput.split(':');
+            scheduledDateTime = new Date();
+            scheduledDateTime.setHours(parseInt(hours));
+            scheduledDateTime.setMinutes(parseInt(minutes));
+            scheduledDateTime.setSeconds(0);
+
+            if (scheduledDateTime <= now) {
+                scheduledDateTime.setDate(scheduledDateTime.getDate() + 1);
+            }
+
+            const timeUntilPlay = scheduledDateTime.getTime() - now.getTime();
+
+            if (scheduleTimeout) {
+                clearTimeout(scheduleTimeout);
+            }
+            if (updateInterval) {
+                clearInterval(updateInterval);
+            }
+
+            scheduleTimeout = setTimeout(playVideo, timeUntilPlay);
+            
+            document.getElementById('scheduleInfo').classList.add('active');
+            document.getElementById('videoName').textContent = '📹 ভিডিও: ' + selectedVideo.name;
+            document.getElementById('scheduledTime').textContent = '🕐 নির্ধারিত সময়: ' + timeInput;
+            document.getElementById('cancelBtn').style.display = 'block';
+
+            updateInterval = setInterval(updateTimeRemaining, 1000);
+            updateTimeRemaining();
+
+            showStatus('✅ সিডিউল সেট করা হয়েছে! নির্ধারিত সময়ে ফুল স্ক্রিনে ভিডিও চালু হবে।', 'success');
+
+            try {
+                if ('Notification' in window && Notification.permission === 'default') {
+                    Notification.requestPermission();
+                }
+                
+                if ('wakeLock' in navigator) {
+                    navigator.wakeLock.request('screen').catch(() => {});
+                }
+            } catch (e) {
+                console.log('বৈশিষ্ট্য সমর্থিত নয়');
+            }
+        }
+
+        function updateTimeRemaining() {
+            if (!scheduledDateTime) return;
+
+            const now = new Date();
+            const remaining = scheduledDateTime.getTime() - now.getTime();
+
+            if (remaining <= 0) {
+                document.getElementById('timeRemaining').textContent = '⏰ এখনই চালু হবে...';
+                if (updateInterval) {
+                    clearInterval(updateInterval);
+                }
+                return;
+            }
+
+            const hours = Math.floor(remaining / (1000 * 60 * 60));
+            const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+            document.getElementById('timeRemaining').textContent = 
+                `⏳ বাকি সময়: ${hours} ঘন্টা ${minutes} মিনিট ${seconds} সেকেন্ড`;
+        }
+
+        function testVideo() {
+            if (!selectedVideo) {
+                showStatus('⚠️ প্রথমে একটি ভিডিও সিলেক্ট করুন!', 'warning');
+                return;
+            }
+            playVideo();
+        }
+
+        function playVideo() {
+            if (!selectedVideo) return;
+
+            currentVideoURL = URL.createObjectURL(selectedVideo);
+            const mainPlayer = document.getElementById('mainPlayer');
+            mainPlayer.src = currentVideoURL;
+            
+            document.getElementById('fullscreenOverlay').classList.add('active');
+            document.getElementById('videoTitle').textContent = selectedVideo.name;
+            
+            // স্কিপ টাইমার শুরু করুন
+            startSkipTimer();
+            
+            // ভিডিও টাইমস্ট্যাম্প আপডেট
+            mainPlayer.addEventListener('timeupdate', updateVideoTimestamp);
+            
+            mainPlayer.play().catch(err => {
+                console.log('ভিডিও প্লে করতে সমস্যা হয়েছে:', err);
+                showStatus('⚠️ ভিডিও প্লে করতে সমস্যা হয়েছে। দয়া করে আবার চেষ্টা করুন।', 'warning');
+            });
+
+            try {
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    new Notification('🎬 ভিডিও চালু হয়েছে!', {
+                        body: selectedVideo.name,
+                        icon: '🎬',
+                        requireInteraction: true
+                    });
+                }
+            } catch (e) {
+                console.log('নোটিফিকেশন পাঠানো যায়নি');
+            }
+
+            if (updateInterval) {
+                clearInterval(updateInterval);
+            }
+
+            // ফুলস্ক্রিন রিকোয়েস্ট
+            try {
+                const elem = document.getElementById('fullscreenOverlay');
+                if (elem.requestFullscreen) {
+                    elem.requestFullscreen();
+                } else if (elem.webkitRequestFullscreen) {
+                    elem.webkitRequestFullscreen();
+                } else if (elem.mozRequestFullScreen) {
+                    elem.mozRequestFullScreen();
+                } else if (elem.msRequestFullscreen) {
+                    elem.msRequestFullscreen();
+                }
+            } catch (e) {
+                console.log('ফুলস্ক্রিন সমর্থিত নয়');
+            }
+        }
+
+        function startSkipTimer() {
+            skipSeconds = 5;
+            const closeBtn = document.getElementById('closeBtn');
+            const skipCountdown = document.getElementById('skipCountdown');
+            
+            closeBtn.classList.add('disabled');
+            
+            skipTimer = setInterval(() => {
+                skipSeconds--;
+                
+                if (skipSeconds > 0) {
+                    skipCountdown.textContent = `${skipSeconds} সেকেন্ড পর বন্ধ করতে পারবেন`;
+                } else {
+                    skipCountdown.textContent = '✅ এখন বন্ধ করতে পারবেন';
+                    closeBtn.classList.remove('disabled');
+                    clearInterval(skipTimer);
+                }
+            }, 1000);
+        }
+
+        function updateVideoTimestamp() {
+            const mainPlayer = document.getElementById('mainPlayer');
+            const current = formatTime(mainPlayer.currentTime);
+            const duration = formatTime(mainPlayer.duration);
+            document.getElementById('videoTimestamp').textContent = `${current} / ${duration}`;
+        }
+
+        function formatTime(seconds) {
+            if (isNaN(seconds)) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function closeVideo() {
+            const closeBtn = document.getElementById('closeBtn');
+            if (closeBtn.classList.contains('disabled')) {
+                return;
+            }
+
+            document.getElementById('fullscreenOverlay').classList.remove('active');
+            document.getElementById('mainPlayer').pause();
+            document.getElementById('mainPlayer').src = '';
+            
+            if (skipTimer) {
+                clearInterval(skipTimer);
+            }
+
+            // ফুলস্ক্রিন থেকে বের হন
+            try {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                } else if (document.mozCancelFullScreen) {
+                    document.mozCancelFullScreen();
+                } else if (document.msExitFullscreen) {
+                    document.msExitFullscreen();
+                }
+            } catch (e) {
+                console.log('ফুলস্ক্রিন বন্ধ করা যায়নি');
+            }
+        }
+
+        function cancelSchedule() {
+            if (scheduleTimeout) {
+                clearTimeout(scheduleTimeout);
+            }
+            if (updateInterval) {
+                clearInterval(updateInterval);
+            }
+            
+            document.getElementById('scheduleInfo').classList.remove('active');
+            document.getElementById('cancelBtn').style.display = 'none';
+            scheduledDateTime = null;
+            
+            showStatus('❌ সিডিউল বাতিল করা হয়েছে!', 'warning');
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = 'status ' + type;
+            
+            setTimeout(() => {
+                statusDiv.textContent = '';
+                statusDiv.className = 'status';
+            }, 4000);
+        }
+
+        // ব্যাকগ্রাউন্ডে কাজ করার জন্য
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && scheduledDateTime) {
+                console.log('অ্যাপ ব্যাকগ্রাউন্ডে চলে গেছে, সিডিউল সক্রিয় আছে');
+            }
+        });
+    </script>
+</body>
+</html>
